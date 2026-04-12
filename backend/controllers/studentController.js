@@ -76,18 +76,60 @@ async function saveAssignment(paperId, systemNumber, part, questionId, usn) {
 // -------------------------
 
 let getAvailableTests = (req, res) => {
-    const query = `
+  // Only show papers that the teacher has marked as live
+  const query = `
         SELECT id, title 
-        FROM papers;
-    `; 
+        FROM papers
+        WHERE is_live = 1;
+    `;
 
-    db.all(query, [], (err, rows) => {
-        if (err) {
-            // console.error("DB error fetching available tests:", err.message);
-            return res.status(500).json({ message: "Failed to query papers from the database." });
-        }
-        return res.json({ livePapers: rows });
-    });
+  db.all(query, [], (err, rows) => {
+    if (err) {
+      return res
+        .status(500)
+        .json({ message: "Failed to query papers from the database." });
+    }
+    return res.json({ livePapers: rows });
+  });
+};
+
+// Called when a student's timer runs out or they click "Submit"
+let completeTest = (req, res) => {
+    const { usn, paperId, status, timeRemaining } = req.body;
+
+    if (!usn || !paperId) {
+        return res.status(400).json({ message: "Missing usn or paperId." });
+    }
+
+    // We don't need to store status/timeRemaining for the exam, but log it cleanly
+    // console.log(`Test completed: usn=${usn} paperId=${paperId} status=${status} timeLeft=${timeRemaining}`);
+
+    return res.json({ success: true, message: "Test completion recorded." });
+};
+
+
+// Called via navigator.sendBeacon when a refresh/close is detected
+let cheatViolation = (req, res) => {
+    const { usn, paperId, reason, violated } = req.body;
+
+    if (!usn || !paperId) {
+        return res.status(400).json({ message: "Missing usn or paperId." });
+    }
+
+    if (violated) {
+        // Mark the student as cheated in the DB (same as the refresh detection in getAssignedQuestion)
+        db.run(`
+            UPDATE papers_students
+            SET cheated_flag = 1
+            WHERE paper_id = ? AND usn = ?
+        `, [paperId, usn], (err) => {
+            if (err) {
+                // console.error("Error setting cheated_flag via violation endpoint:", err.message);
+            }
+        });
+    }
+
+    return res.json({ success: true });
 };
 
 

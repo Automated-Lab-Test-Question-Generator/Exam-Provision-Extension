@@ -20,6 +20,17 @@ const StudentLogin = () => {
     const [selectedTestId, setSelectedTestId] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isFetchingTests, setIsFetchingTests] = useState(true);
+    const [usnError, setUsnError] = useState("");
+
+    const handleUsnChange = (e) => {
+        const val = e.target.value.toUpperCase();
+        setUsn(val);
+        if (val && !/^[A-Z0-9]{10,}$/.test(val)) {
+            setUsnError("USN must be at least 10 alphanumeric characters.");
+        } else {
+            setUsnError("");
+        }
+    };
 
     useEffect(() => {
         const fetchTests = async () => {
@@ -101,7 +112,7 @@ const StudentLogin = () => {
     };
 
     const isFormValid =
-        usn.trim() && systemNumber.trim() && selectedTestId !== null;
+        usn.trim() && !usnError && systemNumber.trim() && selectedTestId !== null;
 
     return (
         <div className="max-w-xl mx-auto mt-16 p-8 bg-white shadow-2xl rounded-xl">
@@ -131,13 +142,16 @@ const StudentLogin = () => {
                             type="text"
                             id="usn"
                             value={usn}
-                            onChange={(e) => setUsn(e.target.value.toUpperCase())}
+                            onChange={handleUsnChange}
                             placeholder="e.g., 1MS23CS000"
                             required
                             style={{ backgroundColor: '#ffffff' }}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500 text-gray-800"
+                            className={`w-full p-3 border rounded-lg focus:ring-purple-500 focus:border-purple-500 text-gray-800 ${usnError ? 'border-red-500' : 'border-gray-300'}`}
                             disabled={isLoading}
                         />
+                        {usnError && (
+                            <p className="text-red-500 text-xs mt-1">{usnError}</p>
+                        )}
                     </div>
 
                     <div className="flex-1">

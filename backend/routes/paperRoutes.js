@@ -8,6 +8,15 @@ const multer = require("multer");
 
 const { confirmAndSaveParsed, createFromDocument } = require("../controllers/paperController");
 
+const requireTeacher = (req, res, next) => {
+  if (!sessionStore.currentTeacherId) {
+    return res.status(401).json({ error: "Not logged in" });
+  }
+  next();
+};
+
+router.use(requireTeacher);
+
 router.post("/create", upload.any(), express.json(), (req, res) => {
   // console.log(
   //   "POST /api/paper/create -> body:",
@@ -216,6 +225,16 @@ router.put("/:id/live", express.json(), (req, res) => {
             if (err2) return res.status(500).json({ error: err2.message });
             return res.json({ success: true, is_live: is_live ? 1 : 0 });
         });
+    });
+});
+
+// GET student count for a paper
+router.get("/:id/student-count", (req, res) => {
+    const paperId = req.params.id;
+    
+    db.get("SELECT COUNT(*) as count FROM papers_students WHERE paper_id = ?", [paperId], (err, row) => {
+        if (err) return res.status(500).json({ error: err.message });
+        return res.json({ count: row ? row.count : 0 });
     });
 });
 

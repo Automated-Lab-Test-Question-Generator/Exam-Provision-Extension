@@ -74,88 +74,130 @@ db.exec(`
 `);
 
 // Add is_live column to papers
-db.run(`
+db.run(
+  `
     ALTER TABLE papers ADD COLUMN is_live INTEGER DEFAULT 0;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding is_live column to papers:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding is_live column to papers:", err.message);
     }
-});
+  },
+);
 
 // Add q_changed_time column for the timer reset
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN q_changed_time TEXT;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding q_changed_time column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding q_changed_time column:", err.message);
     }
-});
+  },
+);
 
 // ⭐ NEW: Add marks columns to papers table (paper-level configuration)
-db.run(`
+db.run(
+  `
     ALTER TABLE papers ADD COLUMN total_marks INTEGER DEFAULT 50;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding total_marks column to papers:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding total_marks column to papers:", err.message);
     }
-});
+  },
+);
 
-db.run(`
+db.run(
+  `
     ALTER TABLE papers ADD COLUMN marks_deducted_on_change INTEGER DEFAULT 7;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding marks_deducted_on_change column to papers:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding marks_deducted_on_change column to papers:", err.message);
     }
-});
+  },
+);
 
 // ⭐ NEW: Add original and changed question columns to papers_students
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN p1_original_question INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding p1_original_question column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding p1_original_question column:", err.message);
     }
-});
+  },
+);
 
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN p2_original_question INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding p2_original_question column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding p2_original_question column:", err.message);
     }
-});
+  },
+);
 
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN p1_changed_question INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding p1_changed_question column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding p1_changed_question column:", err.message);
     }
-});
+  },
+);
 
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN p2_changed_question INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding p2_changed_question column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding p2_changed_question column:", err.message);
     }
-});
+  },
+);
 
 // ⭐ NEW: Add marks columns to papers_students table (student-level marks)
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN marks_during_exam INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding marks_during_exam column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding marks_during_exam column:", err.message);
     }
-});
+  },
+);
 
-db.run(`
+db.run(
+  `
     ALTER TABLE papers_students ADD COLUMN marks_entered_by_teacher INTEGER DEFAULT NULL;
-`, (err) => {
-    if (err && !err.message.includes('duplicate column name')) {
-        // console.error("Error adding marks_entered_by_teacher column:", err.message);
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding marks_entered_by_teacher column:", err.message);
     }
-});
+  },
+);
+
+// NEW: Add crashed_flag column for system crash recovery
+db.run(
+  `
+    ALTER TABLE papers_students ADD COLUMN crashed_flag INTEGER DEFAULT 0;
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding crashed_flag column:", err.message);
+    }
+  },
+);
 
 module.exports = db;

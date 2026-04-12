@@ -8,6 +8,7 @@ const API_URL = `${BASE_API_URL}/api/paper`;
 
 const TeacherDashboard = () => {
   const [papers, setPapers] = useState([]);
+  const [studentCounts, setStudentCounts] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
   const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
@@ -21,7 +22,17 @@ const TeacherDashboard = () => {
         return;
       }
       const res = await axios.get(`${API_URL}/teacher/${teacherId}`);
-      setPapers(res.data || []);
+      const papersData = res.data || [];
+      setPapers(papersData);
+      
+      papersData.forEach(async (paper) => {
+        try {
+          const countRes = await axios.get(`${API_URL}/${paper.id}/student-count`);
+          setStudentCounts(prev => ({...prev, [paper.id]: countRes.data.count}));
+        } catch (e) {
+          console.error("Failed to fetch student count", e);
+        }
+      });
     } catch (err) {
       toast.error("Failed to load papers.");
     }
@@ -102,6 +113,7 @@ const TeacherDashboard = () => {
               <tr className="bg-gray-200">
                 <th className="border p-2">ID</th>
                 <th className="border p-2">Title</th>
+                <th className="border p-2">Students</th>
                 <th className="border p-2">Status</th>
                 <th className="border p-2">Actions</th>
               </tr>
@@ -114,6 +126,7 @@ const TeacherDashboard = () => {
                 >
                   <td className="border p-2">{paper.id}</td>
                   <td className="border p-2 font-medium">{paper.title}</td>
+                  <td className="border p-2 font-semibold text-blue-600">{studentCounts[paper.id] !== undefined ? studentCounts[paper.id] : "..."}</td>
                   <td className="border p-2">
                     <button
                       onClick={() => handleToggleLive(paper)}

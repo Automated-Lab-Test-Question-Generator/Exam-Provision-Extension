@@ -432,26 +432,26 @@ const StudentTestInterface = () => {
     if (!question) return null;
 
     return (
-      <div
-        key={partNum}
-        className="p-6 bg-white shadow-lg rounded-xl border-t-4 border-purple-500 mb-8"
-      >
-        <h2 className="text-2xl font-bold mb-4 text-purple-700 border-b pb-2">
-          Question {question.question_number} (Part {partNum})
-        </h2>
+        <div
+          key={partNum}
+          className="p-8 bg-white dark:bg-slate-800 shadow-xl dark:shadow-slate-900/50 rounded-2xl border-t-4 border-indigo-500 dark:border-indigo-400 mb-8 transition-colors duration-300"
+        >
+          <h2 className="text-2xl font-bold mb-4 text-indigo-700 dark:text-indigo-400 border-b border-indigo-100 dark:border-slate-700 pb-3">
+            Question {question.question_number} (Part {partNum})
+          </h2>
 
-        {/* Using whitespace-pre-wrap to respect line breaks in question_text */}
-        <p className="text-lg font-medium text-gray-800 whitespace-pre-wrap">
-          {question.question_text}
-        </p>
+          {/* Using whitespace-pre-wrap to respect line breaks in question_text */}
+          <p className="text-lg font-medium text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+            {question.question_text}
+          </p>
 
-        {question.image_path && (
-          <img
-            src={`${IMAGE_URL_PREFIX}${question.image_path}`}
-            alt={`Diagram for Part ${partNum}`}
-            className="mt-4 border rounded max-w-lg shadow w-full md:max-w-xl object-contain"
-          />
-        )}
+          {question.image_path && (
+            <img
+              src={`${IMAGE_URL_PREFIX}${question.image_path}`}
+              alt={`Diagram for Part ${partNum}`}
+              className="mt-6 border border-slate-200 dark:border-slate-700 rounded-xl max-w-lg shadow-sm w-full md:max-w-xl object-contain bg-slate-50 dark:bg-slate-900/50 p-2"
+            />
+          )}
       </div>
     );
   };
@@ -459,24 +459,28 @@ const StudentTestInterface = () => {
   // --- Conditional Renders ---
   if (isAssignmentLoading) {
     return (
-      <div className="text-center mt-20 text-xl text-blue-600 font-semibold">
-        Assigning your unique questions...
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center text-xl text-blue-600 dark:text-blue-400 font-semibold animate-pulse">
+          Assigning your unique questions...
+        </div>
       </div>
     );
   }
 
   if (isTestTerminated) {
     return (
-      <div className="max-w-2xl mx-auto p-12 mt-20 bg-red-100 border border-red-400 rounded-xl shadow-2xl">
-        <h1 className="text-4xl font-extrabold text-red-700 mb-4 text-center">
-          🚨 TEST TERMINATED 🚨
-        </h1>
-        <p className="text-xl text-red-600 text-center">
-          Your test session has been **permanently terminated**.
-        </p>
-        <p className="text-lg text-red-500 text-center mt-4">
-          Please contact the invigilator for assistance.
-        </p>
+      <div className="flex items-center justify-center min-h-[60vh] p-4">
+        <div className="max-w-2xl w-full p-12 bg-rose-50/90 dark:bg-rose-900/20 backdrop-blur-sm border border-rose-400/50 dark:border-rose-500/30 rounded-3xl shadow-2xl">
+          <h1 className="text-4xl font-extrabold text-rose-700 dark:text-rose-400 mb-6 text-center drop-shadow-sm">
+            🚨 TEST TERMINATED
+          </h1>
+          <p className="text-xl text-rose-600 dark:text-rose-300 text-center font-medium leading-relaxed">
+            Your test session has been <span className="font-bold underline">permanently terminated</span>.
+          </p>
+          <p className="text-lg text-rose-500/80 dark:text-rose-400/80 text-center mt-6">
+            Please contact the invigilator for assistance.
+          </p>
+        </div>
       </div>
     );
   }
@@ -485,88 +489,99 @@ const StudentTestInterface = () => {
     // Simple check to handle initial failure state
     if (initialLoadRef.current)
       return (
-        <div className="text-center mt-20 text-xl text-red-600 font-bold">
-          Waiting for questions to be assigned...
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center text-xl text-rose-600 dark:text-rose-400 font-bold animate-pulse">
+            Waiting for questions to be assigned...
+          </div>
         </div>
       );
     return (
-      <div className="text-center mt-20 text-xl text-red-600 font-bold">
-        Failed to load questions.
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center text-xl text-rose-600 dark:text-rose-400 font-bold">
+          Failed to load questions.
+        </div>
       </div>
     );
   }
 
   // --- Main Render ---
   return (
-    <div className="max-w-4xl mx-auto p-6 mt-10 font-sans">
-      <h1 className="text-3xl font-extrabold text-purple-800 mb-2 text-center">
-        {paperTitle}
-      </h1>
-      <p className="text-lg font-semibold text-gray-700 text-center mb-8">
-        System: {systemNumber} | USN: {usn}
-      </p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-300 w-full flex justify-center py-10 px-4 sm:px-6">
+      <div className="max-w-5xl w-full font-sans">
+        <h1 className="text-4xl font-extrabold text-indigo-800 dark:text-indigo-400 mb-3 text-center tracking-tight">
+          {paperTitle}
+        </h1>
+        <p className="text-lg font-semibold text-slate-600 dark:text-slate-400 text-center mb-10 bg-slate-200/50 dark:bg-slate-800/50 inline-block px-6 py-2 rounded-full mx-auto flex w-fit border border-slate-200 dark:border-slate-700/50">
+          <span className="opacity-70 mr-2">System:</span> <span className="text-slate-900 dark:text-slate-100">{systemNumber}</span> 
+          <span className="mx-4 text-slate-400">|</span> 
+          <span className="opacity-70 mr-2">USN:</span> <span className="text-slate-900 dark:text-slate-100">{usn}</span>
+        </p>
 
-      {/* TIMER */}
-      <div
-        className={`text-center p-3 mb-6 font-mono text-3xl font-extrabold rounded-lg shadow-inner ${timeRemaining <= 60 && !testIsOver ? "bg-red-200 text-red-700" : "bg-green-100 text-green-700"}`}
-      >
-        ⏱️ Time Remaining: {formatTime(timeRemaining)}
-      </div>
-
-      {testIsOver ? (
-        <div className="text-center p-12 bg-red-100 border border-red-400 rounded-lg">
-          <h2 className="text-3xl font-bold text-red-600">
-            TEST TIME EXPIRED / SUBMITTED
-          </h2>
-          <p className="text-xl text-red-500 mt-2">
-            The test is complete. Questions are no longer displayed.
-          </p>
+        {/* TIMER */}
+        <div
+          className={`text-center p-4 mb-10 font-mono text-3xl md:text-4xl font-extrabold rounded-2xl shadow-sm border ${timeRemaining <= 60 && !testIsOver ? "bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/50 animate-pulse" : "bg-emerald-100 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30"}`}
+        >
+          <span className="opacity-80 text-2xl mr-2">⏱️</span>
+          {formatTime(timeRemaining)}
         </div>
-      ) : (
-        <>
-          {PARTS_TO_REQUEST.map((partNum) =>
-            renderQuestionBlock(partNum, assignedQuestions[partNum]),
-          )}
 
-          {/* CONTROL BUTTONS */}
-          <div className="flex flex-col sm:flex-row justify-center my-10 pt-4 border-t space-y-4 sm:space-y-0 sm:space-x-6">
-            {/* Change Question Button */}
-            <button
-              onClick={handleChangeQuestions}
-              disabled={
-                !timerIsRunning ||
-                isAssignmentLoading ||
-                timeRemaining <= 0 ||
-                questionChangeUsed
-              }
-              className={`w-full sm:w-auto px-8 py-3 rounded-full text-white font-bold text-lg transition duration-200 shadow-lg transform hover:scale-[1.02] active:scale-[0.98] ${
-                timerIsRunning && timeRemaining > 0 && !questionChangeUsed
-                  ? "bg-red-500 hover:bg-red-600"
-                  : "bg-gray-400 cursor-not-allowed"
-              }`}
-            >
-              {questionChangeUsed
-                ? "Question Change Used (Disabled)"
-                : isAssignmentLoading
-                  ? "Generating New Questions..."
-                  : `Change Question (One-Time Reset to ${INITIAL_TIMER_MINUTES}:00)`}
-            </button>
-
-            {/* End Test Button (Sets timer to 0 to trigger automatic end logic) */}
-            <button
-              onClick={handleEndTest}
-              disabled={!timerIsRunning || isAssignmentLoading || testIsOver}
-              className={`w-full sm:w-auto px-8 py-3 rounded-full text-white font-bold text-lg transition duration-200 shadow-lg transform hover:scale-[1.02] active:scale-[0.98] ${
-                timerIsRunning && !isAssignmentLoading && !testIsOver
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-gray-400 cursor-not-allowed"
-              }`}
-            >
-              End Test and Submit
-            </button>
+        {testIsOver ? (
+          <div className="text-center p-12 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-3xl shadow-sm">
+            <h2 className="text-3xl font-bold text-rose-600 dark:text-rose-400">
+              Exam Complete
+            </h2>
+            <p className="text-xl text-rose-500 dark:text-rose-300 mt-4 font-medium">
+              Your test is safely submitted. The questions are no longer displayed.
+            </p>
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            <div className="space-y-8">
+              {PARTS_TO_REQUEST.map((partNum) =>
+                renderQuestionBlock(partNum, assignedQuestions[partNum]),
+              )}
+            </div>
+
+            {/* CONTROL BUTTONS */}
+            <div className="flex flex-col sm:flex-row justify-center my-12 pt-10 border-t border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-0 sm:space-x-6">
+              {/* Change Question Button */}
+              <button
+                onClick={handleChangeQuestions}
+                disabled={
+                  !timerIsRunning ||
+                  isAssignmentLoading ||
+                  timeRemaining <= 0 ||
+                  questionChangeUsed
+                }
+                className={`w-full sm:w-auto px-8 py-4 rounded-2xl text-white font-bold text-lg transition-all duration-200 shadow-md transform hover:-translate-y-0.5 active:translate-y-0 ${
+                  timerIsRunning && timeRemaining > 0 && !questionChangeUsed
+                    ? "bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 shadow-rose-500/30"
+                    : "bg-slate-400 dark:bg-slate-700 cursor-not-allowed opacity-75"
+                }`}
+              >
+                {questionChangeUsed
+                  ? "✓ Change Used"
+                  : isAssignmentLoading
+                    ? "Generating..."
+                    : `Change Question (${INITIAL_TIMER_MINUTES}:00)`}
+              </button>
+
+              {/* End Test Button */}
+              <button
+                onClick={handleEndTest}
+                disabled={!timerIsRunning || isAssignmentLoading || testIsOver}
+                className={`w-full sm:w-auto px-10 py-4 rounded-2xl text-white font-bold text-lg transition-all duration-200 shadow-md transform hover:-translate-y-0.5 active:translate-y-0 ${
+                  timerIsRunning && !isAssignmentLoading && !testIsOver
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/30"
+                    : "bg-slate-400 dark:bg-slate-700 cursor-not-allowed opacity-75"
+                }`}
+              >
+                Submit Assignment
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };

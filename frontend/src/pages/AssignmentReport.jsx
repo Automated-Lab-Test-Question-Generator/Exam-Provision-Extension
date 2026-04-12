@@ -220,6 +220,7 @@ const AssignmentReport = () => {
         row.marks_during_exam || "-",
         row.marks_entered_by_teacher || "-",
         row.cheated,
+        row.cheat_reason || "-",
       ].join(","),
     );
 
@@ -244,15 +245,15 @@ const AssignmentReport = () => {
   };
 
   return (
-    <div className="min-h-screen w-full px-10 py-8">
+    <div className="min-h-screen w-full px-10 py-8 bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
       <button
         onClick={() => navigate("/dashboard")}
-        className="mb-6 bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-150"
+        className="mb-6 bg-slate-600 dark:bg-slate-700 text-white px-5 py-2 rounded-xl shadow hover:bg-slate-700 dark:hover:bg-slate-600 transition duration-200"
       >
         &larr; Back to Dashboard
       </button>
 
-      <h1 className="text-3xl font-bold mb-6 text-center text-purple-700">
+      <h1 className="text-4xl font-extrabold mb-8 text-center text-indigo-700 dark:text-indigo-400 drop-shadow-sm">
         Student Assignment Report
       </h1>
 
@@ -268,65 +269,65 @@ const AssignmentReport = () => {
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsAutoRefreshOn(!isAutoRefreshOn)}
-                className={`px-4 py-2 rounded-lg font-semibold shadow-md transition duration-150 ${isAutoRefreshOn ? "bg-green-100 text-green-800 border-2 border-green-500" : "bg-gray-100 text-gray-700 border border-gray-300"}`}
+                className={`px-5 py-2 rounded-xl font-semibold shadow-md transition duration-200 ${isAutoRefreshOn ? "bg-emerald-100 text-emerald-800 border-2 border-emerald-500 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"}`}
               >
                 Auto-refresh: {isAutoRefreshOn ? "ON" : "OFF"}
               </button>
-              <span className="text-sm text-gray-600 font-medium">Last updated: {secondsAgo}s ago</span>
+              <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">Last updated: {secondsAgo}s ago</span>
             </div>
             <button
               onClick={exportReportToCSV}
-              className="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold shadow-md hover:bg-green-700 transition duration-150 flex items-center"
+              className="bg-indigo-600 dark:bg-indigo-500 text-white px-6 py-2 rounded-xl font-semibold shadow-lg hover:bg-indigo-700 dark:hover:bg-indigo-400 transition duration-200 flex items-center"
             >
               Download CSV
             </button>
           </div>
-          <div className="overflow-x-auto shadow-2xl rounded-xl">
-            <table className="w-full border-collapse bg-white text-sm">
-              <thead className="bg-purple-600 text-white shadow-md">
+          <div className="overflow-x-auto shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <table className="w-full border-collapse text-sm text-slate-800 dark:text-slate-200">
+              <thead className="bg-indigo-600 dark:bg-indigo-900 text-white shadow-sm">
                 <tr>
-                  <th className="p-3 text-left rounded-tl-xl">System No.</th>
+                  <th className="p-4 text-left rounded-tl-2xl">System No.</th>
                   <th className="p-3 text-left">USN</th>
                   <th className="p-3 text-center">Part 1 Original Q.No.</th>
                   <th className="p-3 text-center">Part 2 Original Q.No.</th>
                   <th className="p-3 text-center">Changed?</th>
-                  <th className="p-3 text-center">Part 1 Changed Q.No.</th>
-                  <th className="p-3 text-center">Part 2 Changed Q.No.</th>
-                  <th className="p-3 text-center">Marks During Exam</th>
-                  <th className="p-3 text-center">Final Marks</th>
-                  <th className="p-3 text-center">Cheated?</th>
-                  <th className="p-3 text-center rounded-tr-xl">Actions</th>
+                  <th className="p-4 text-center">Part 1 Changed Q.No.</th>
+                  <th className="p-4 text-center">Part 2 Changed Q.No.</th>
+                  <th className="p-4 text-center">Marks During Exam</th>
+                  <th className="p-4 text-center">Final Marks</th>
+                  <th className="p-4 text-center">Cheated?</th>
+                  <th className="p-4 text-center rounded-tr-2xl">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
                 {report.map((row, idx) => (
                   <tr
                     key={idx}
-                    className={`border-b ${idx % 2 === 0 ? "bg-white" : "bg-purple-50"} hover:bg-purple-100 transition duration-100`}
+                    className={`${idx % 2 === 0 ? "bg-white dark:bg-slate-800" : "bg-slate-50 dark:bg-slate-800/60"} hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors duration-150`}
                   >
-                    <td className="p-2 font-semibold text-purple-800">
+                    <td className="p-3 font-semibold text-indigo-800 dark:text-indigo-300">
                       {row.system_number}
                     </td>
                     <td className="p-2">{row.usn}</td>
-                    <td className="p-2 text-center font-mono font-bold text-base">
+                    <td className="p-3 font-mono font-bold text-base text-center">
                       {row.p1_question || "-"}
                     </td>
-                    <td className="p-2 text-center font-mono font-bold text-base">
+                    <td className="p-3 font-mono font-bold text-base text-center">
                       {row.p2_question || "-"}
                     </td>
-                    <td className="p-2 text-center text-sm">
+                    <td className="p-3 text-center text-sm">
                       {renderStatus(row.changed)}
                     </td>
-                    <td className="p-2 text-center font-mono font-bold text-base text-blue-600">
+                    <td className="p-3 text-center font-mono font-bold text-base text-sky-600 dark:text-sky-400">
                       {row.p1_changed_question || "-"}
                     </td>
-                    <td className="p-2 text-center font-mono font-bold text-base text-blue-600">
+                    <td className="p-3 text-center font-mono font-bold text-base text-sky-600 dark:text-sky-400">
                       {row.p2_changed_question || "-"}
                     </td>
-                    <td className="p-2 text-center font-semibold text-green-700">
+                    <td className="p-3 text-center font-semibold text-emerald-700 dark:text-emerald-400">
                       {row.marks_during_exam || "-"}
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="p-3 text-center">
                       {editingMarks[row.usn] ? (
                         <div className="flex items-center justify-center gap-2">
                           <input
@@ -341,14 +342,14 @@ const AssignmentReport = () => {
                           />
                           <button
                             onClick={() => handleMarksSave(row.usn)}
-                            className="text-green-600 hover:text-green-800 font-bold"
+                            className="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-bold"
                             title="Save"
                           >
                             ✓
                           </button>
                           <button
                             onClick={() => handleMarksCancel(row.usn)}
-                            className="text-red-600 hover:text-red-800 font-bold"
+                            className="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 font-bold"
                             title="Cancel"
                           >
                             ✕
@@ -362,17 +363,21 @@ const AssignmentReport = () => {
                               row.marks_entered_by_teacher,
                             )
                           }
-                          className="cursor-pointer hover:bg-purple-100 px-2 py-1 rounded font-semibold text-purple-700"
+                          className="cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded font-semibold text-indigo-700 dark:text-indigo-300 transition-colors"
                           title="Click to edit"
                         >
                           {row.marks_entered_by_teacher || "-"}
                         </div>
                       )}
                     </td>
-                    <td className="p-2 text-center text-sm">
-                      {renderStatus(row.cheated)}
+                    <td className="p-3 text-center text-sm font-medium">
+                      {row.cheated === "-" || row.cheated.startsWith("Yes") ? (
+                        <span className={`${row.cheated.startsWith("Yes") ? "text-rose-600 dark:text-rose-400 font-bold" : "text-slate-500 dark:text-slate-400"}`}>
+                          {row.cheated}
+                        </span>
+                      ) : renderStatus(row.cheated)}
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="p-3 text-center">
                       <div className="flex gap-2 justify-center">
                         {(row.cheated === "Yes" || row.attempt_start_time) && (
                           <button

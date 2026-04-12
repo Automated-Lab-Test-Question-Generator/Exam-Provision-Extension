@@ -1,0 +1,165 @@
+# EXAM DAY SETUP GUIDE
+# LabQuest — Lab Question Generator
+# Read this top to bottom BEFORE exam day.
+
+=======================================================
+STEP 1 — Find the IP address of the teacher's computer
+=======================================================
+
+This computer will run the software. All student computers connect to it.
+
+On Windows:
+  - Open Command Prompt
+  - Type: ipconfig
+  - Look for "IPv4 Address" under your Wi-Fi or Ethernet adapter
+  - Example: 192.168.1.45
+
+On Linux/Mac:
+  - Open Terminal
+  - Type: hostname -I
+  - Use the first IP shown
+
+Write down this IP. You will use it in the next step.
+
+=======================================================
+STEP 2 — Set the IP in the .env files (DO THIS FIRST)
+=======================================================
+
+Open: backend/.env
+Change this line:
+    FRONTEND_URL=http://localhost:5173
+To:
+    FRONTEND_URL=http://YOUR_PC_IP:5173
+Example:
+    FRONTEND_URL=http://192.168.1.45:5173
+
+Open: frontend/.env
+Change this line:
+    VITE_REACT_APP_BASE_API_URL=http://localhost:8000
+To:
+    VITE_REACT_APP_BASE_API_URL=http://YOUR_PC_IP:8000
+Example:
+    VITE_REACT_APP_BASE_API_URL=http://192.168.1.45:8000
+
+SAVE both files.
+
+=======================================================
+STEP 3 — Install dependencies (only needed first time)
+=======================================================
+
+Open TWO terminal windows.
+
+Terminal 1 (Backend):
+    cd backend
+    npm install
+
+Terminal 2 (Frontend):
+    cd frontend
+    npm install
+
+Wait for both to finish.
+
+=======================================================
+STEP 4 — Start the servers
+=======================================================
+
+Terminal 1 (Backend):
+    cd backend
+    npm run dev
+    
+  You should see:
+    Server running on http://0.0.0.0:8000
+    CORS allowed from: http://192.168.1.45:5173
+
+Terminal 2 (Frontend):
+    cd frontend
+    npm run dev
+    
+  You should see:
+    Local:   http://localhost:5173/
+    Network: http://192.168.1.45:5173/
+
+Keep BOTH terminals open during the exam. Do not close them.
+
+=======================================================
+STEP 5 — Before students enter (teacher setup)
+=======================================================
+
+1. On the teacher's computer, open browser → go to: http://localhost:5173/teacher-login
+2. Login with: Vishakh / pass123  (or Vijay / abc123)
+3. Click on the paper you want to use for today's exam
+4. Click the "Inactive" button next to it — it will turn GREEN and say "LIVE"
+   Only LIVE papers will appear in the student's test list.
+
+=======================================================
+STEP 6 — Students join
+=======================================================
+
+On each student computer, open browser and go to:
+    http://YOUR_PC_IP:5173
+
+Students will see the login page. They enter:
+  - Their USN (e.g. 1MS22CS001)
+  - Their system number (the number on their computer, e.g. 15)
+  - Select the live test from the dropdown
+
+That's it — question is assigned automatically.
+
+=======================================================
+STEP 7 — During the exam (teacher monitor)
+=======================================================
+
+Teacher can view the live report at any time:
+    http://localhost:5173/teacher-login → Dashboard → Report
+
+The report shows:
+  - Which student got which question
+  - Who changed their question (marks auto-deducted)
+  - Who was flagged as cheating (refreshed after grace period)
+
+=======================================================
+STEP 8 — After the exam
+=======================================================
+
+1. Go to Dashboard → click "LIVE" button on the paper to set it back to Inactive
+   (prevents students from accessing it after exam)
+2. Download/print the report from the Report page
+3. You can enter final marks per student directly in the report table
+
+=======================================================
+FIREWALL NOTE (if students can't connect)
+=======================================================
+
+If students type the IP in their browser and get "This site can't be reached":
+
+Windows — allow ports 5173 and 8000 through Windows Firewall:
+    Start → Windows Defender Firewall → Advanced Settings
+    → Inbound Rules → New Rule → Port → TCP → 5173, 8000 → Allow
+
+Or temporarily turn off Windows Firewall for the Private network during the exam.
+
+=======================================================
+TEACHER LOGIN CREDENTIALS
+=======================================================
+
+Username: Vishakh    Password: pass123
+Username: Vijay      Password: abc123
+
+(To change these, edit backend/models/Teacher.js and delete backend/database/labquest.db
+ so the DB re-creates with new credentials on next start)
+
+=======================================================
+QUICK CHECKLIST — Print this and check off on exam day
+=======================================================
+
+[ ] Found the IP of this computer
+[ ] Updated backend/.env with the IP
+[ ] Updated frontend/.env with the IP
+[ ] npm install done in backend/
+[ ] npm install done in frontend/
+[ ] Backend terminal running (npm run dev)
+[ ] Frontend terminal running (npm run dev)
+[ ] Teacher logged in at http://localhost:5173/teacher-login
+[ ] Correct paper set to LIVE in the dashboard
+[ ] Tested from one student computer — can see the test
+[ ] Exam starts!

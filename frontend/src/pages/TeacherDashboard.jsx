@@ -3,36 +3,27 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
-// ⭐ CHANGE: Use environment variable instead of hardcoded URL
 const BASE_API_URL = import.meta.env.VITE_REACT_APP_BASE_API_URL;
 const API_URL = `${BASE_API_URL}/api/paper`;
 
 const TeacherDashboard = () => {
   const [papers, setPapers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-
-  // const API_URL = "http://localhost:8000/api/paper"; // Removed
+  const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
 
   const fetchPapers = async () => {
     try {
-      const token = localStorage.getItem("teacherToken");
       const teacherId = localStorage.getItem("teacherId");
-
       if (!teacherId) {
         toast.info("Login to your account");
-        navigate("/teacher-login")
+        navigate("/teacher-login");
         return;
       }
-
-      // ⭐ Updated API_URL is used here
-      const res = await axios.get(`${API_URL}/teacher/${teacherId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
+      const res = await axios.get(`${API_URL}/teacher/${teacherId}`);
       setPapers(res.data || []);
     } catch (err) {
-      // console.error("Error fetching papers:", err);
+      toast.error("Failed to load papers.");
     }
   };
 
@@ -41,32 +32,54 @@ const TeacherDashboard = () => {
   }, []);
 
   const handleDelete = async (id) => {
+    if (!window.confirm("Delete this paper? This cannot be undone.")) return;
     try {
-      // ⭐ Updated API_URL is used here
       await axios.delete(`${API_URL}/${id}`);
+      toast.success("Paper deleted.");
       fetchPapers();
     } catch (err) {
-      // console.error("Error deleting paper:", err);
+      toast.error("Failed to delete.");
     }
   };
 
-  // Navigate to the Report Page
-  const handleViewReport = (paperId) => {
-    navigate(`/report/${paperId}`);
+  const handleToggleLive = async (paper) => {
+    const newLive = paper.is_live === 1 ? 0 : 1;
+    setTogglingId(paper.id);
+    try {
+      await axios.put(`${BASE_API_URL}/api/paper/${paper.id}/live`, {
+        is_live: newLive,
+      });
+      toast.success(
+        newLive
+          ? `"${paper.title}" is now LIVE — students can see it.`
+          : `"${paper.title}" is now hidden from students.`,
+      );
+      fetchPapers();
+    } catch (err) {
+      toast.error("Failed to update live status.");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const filteredPapers = papers.filter((p) =>
-    p.title.toLowerCase().includes(searchTerm.toLowerCase())
+    p.title.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
     <div className="min-h-screen w-full px-10">
-      <div className="flex justify-end w-full mb-6 ">
+      <div className="flex justify-end w-full mb-6">
         <button
           onClick={() => navigate("/create-test")}
-          className="bg-green-600 text-white px-5 py-2 rounded-xl hover:bg-green-700"
+          className="bg-green-600 text-white px-5 py-2 rounded-xl hover:bg-green-700 mr-3"
         >
           + Create New Paper
+        </button>
+        <button
+          onClick={() => navigate("/create-from-doc")}
+          className="bg-blue-600 text-white px-5 py-2 rounded-xl hover:bg-blue-700"
+        >
+          + Upload .docx
         </button>
       </div>
 
@@ -89,16 +102,40 @@ const TeacherDashboard = () => {
               <tr className="bg-gray-200">
                 <th className="border p-2">ID</th>
                 <th className="border p-2">Title</th>
+                <th className="border p-2">Status</th>
                 <th className="border p-2">Actions</th>
               </tr>
             </thead>
-
             <tbody>
               {filteredPapers.map((paper) => (
-                <tr key={paper.id} className="text-center">
+                <tr
+                  key={paper.id}
+                  className={`text-center ${paper.is_live === 1 ? "bg-green-50" : ""}`}
+                >
                   <td className="border p-2">{paper.id}</td>
-                  <td className="border p-2">{paper.title}</td>
-
+                  <td className="border p-2 font-medium">{paper.title}</td>
+                  <td className="border p-2">
+                    <button
+                      onClick={() => handleToggleLive(paper)}
+                      disabled={togglingId === paper.id}
+                      className={`px-3 py-1 rounded-lg text-white font-semibold text-sm transition-colors ${
+                        paper.is_live === 1
+                          ? "bg-green-600 hover:bg-red-600"
+                          : "bg-gray-400 hover:bg-green-600"
+                      }`}
+                      title={
+                        paper.is_live === 1
+                          ? "Click to hide from students"
+                          : "Click to make visible to students"
+                      }
+                    >
+                      {togglingId === paper.id
+                        ? "..."
+                        : paper.is_live === 1
+                          ? "LIVE"
+                          : "Inactive"}
+                    </button>
+                  </td>
                   <td className="border p-2 space-x-3 space-y-1">
                     <button
                       onClick={() => navigate(`/edit-paper/${paper.id}`)}
@@ -106,23 +143,20 @@ const TeacherDashboard = () => {
                     >
                       Edit
                     </button>
-
                     <button
                       onClick={() => handleDelete(paper.id)}
                       className="text-red-600 hover:underline"
                     >
                       Delete
                     </button>
-
                     <button
                       onClick={() => navigate(`/view-paper/${paper.id}`)}
                       className="text-green-600 hover:underline"
                     >
-                      View Paper
+                      View
                     </button>
-
                     <button
-                      onClick={() => handleViewReport(paper.id)}
+                      onClick={() => navigate(`/report/${paper.id}`)}
                       className="text-purple-600 hover:underline font-semibold"
                     >
                       Report

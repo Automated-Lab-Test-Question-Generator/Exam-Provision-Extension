@@ -20,5 +20,10 @@ router.post('/assign-question', studentController.getAssignedQuestion);
 
 router.post('/check-system', studentController.checkSystemInUse);
 
+// 6. Log test completion (timer expired or student submitted)
+router.post('/complete-test', studentController.completeTest);
+
+// 7. Log cheat violation (triggered by navigator.sendBeacon on refresh/close)
+router.post('/cheat-violation', studentController.cheatViolation);
 
 module.exports = router;

@@ -199,6 +199,25 @@ router.post("/create-from-doc", docUploadMiddleware, express.json(), (req, res) 
     return createFromDocument(req, res); // This now returns data, not saves it.
 });
 
+// Toggle a paper's live status (teacher activates/deactivates the exam)
+router.put("/:id/live", express.json(), (req, res) => {
+    const teacherId = sessionStore.currentTeacherId;
+    const paperId = req.params.id;
+    const { is_live } = req.body;
+
+    if (!teacherId) return res.status(401).json({ error: "Not logged in" });
+    if (is_live === undefined) return res.status(400).json({ error: "Missing is_live field" });
+
+    db.get("SELECT * FROM papers WHERE id = ? AND teacher_id = ?", [paperId, teacherId], (err, row) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (!row) return res.status(403).json({ error: "Unauthorized or paper not found" });
+
+        db.run("UPDATE papers SET is_live = ? WHERE id = ?", [is_live ? 1 : 0, paperId], (err2) => {
+            if (err2) return res.status(500).json({ error: err2.message });
+            return res.json({ success: true, is_live: is_live ? 1 : 0 });
+        });
+    });
+});
 
 // ... existing GET, PUT, DELETE routes remain the same
 module.exports = router;

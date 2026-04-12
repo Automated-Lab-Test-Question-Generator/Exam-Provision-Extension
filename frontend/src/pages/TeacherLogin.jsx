@@ -78,48 +78,19 @@ const TeacherLogin = () => {
   };
 
   return (
-    <div className="login-wrapper">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors duration-300 p-4">
       <div
-        style={{
-          backgroundColor: "white",
-          padding: "2.5rem",
-          borderRadius: "0.75rem",
-          boxShadow:
-            "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-          width: "100%",
-          maxWidth: "28rem",
-        }}
+        className="w-full max-w-md bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700/50 p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] transition-all"
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: "2rem",
-          }}
-        >
+        <div className="flex flex-col items-center justify-center mb-10">
           <KeyIcon />
-          <h1
-            style={{
-              fontSize: "1.5rem",
-              fontWeight: "600",
-              color: "#1f2937",
-              margin: 0,
-            }}
-          >
-            Teacher Login
+          <h1 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight mt-6 text-center">
+            Teacher Portal
           </h1>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "1.5rem",
-          }}
-        >
-          <div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <div className="relative">
             <input
               type="text"
               id="username"
@@ -127,15 +98,12 @@ const TeacherLogin = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              placeholder="Enter your username"
-              style={{
-                ...inputBaseStyle,
-                border: "1px solid #d1d5db",
-              }}
+              placeholder="Username"
+              className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all duration-200 font-medium"
             />
           </div>
 
-          <div>
+          <div className="relative">
             <input
               type="password"
               id="password"
@@ -143,44 +111,18 @@ const TeacherLogin = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              placeholder="Enter Password"
-              style={{
-                ...inputBaseStyle,
-                border: "1px solid #60a5fa",
-              }}
+              placeholder="Password"
+              className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all duration-200 font-medium"
             />
           </div>
 
           <button
             type="submit"
-            style={{
-              width: "66.666667%",
-              margin: "2rem auto 0",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "0.75rem 0",
-              fontWeight: "500",
-              borderRadius: "0.5rem",
-              color: "white",
-              fontSize: "1.125rem",
-              cursor: "pointer",
-              border: "none",
-
-              backgroundColor: "#3b82f6",
-              boxShadow: "0 4px 6px -1px rgba(59, 130, 246, 0.5)",
-            }}
+            className="w-full mt-4 py-3.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-lg font-bold rounded-xl shadow-lg shadow-blue-500/30 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex items-center justify-center gap-2"
           >
-            Log In
+            Authenticate
           </button>
         </form>
-
-        <div
-          style={{
-            textAlign: "center",
-            marginTop: "1rem",
-          }}
-        ></div>
       </div>
     </div>
   );

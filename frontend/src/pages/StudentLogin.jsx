@@ -72,6 +72,7 @@ const StudentLogin = () => {
                 const checkResponse = await axios.post(CHECK_SYSTEM_URL, {
                     systemNumber: parsedSystemNumber,
                     paperId: selectedTestId,
+                    usn: trimmedUsn,
                 });
 
             } catch (checkError) {

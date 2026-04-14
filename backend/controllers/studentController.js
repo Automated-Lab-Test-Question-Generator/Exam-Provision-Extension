@@ -25,7 +25,7 @@ async function fetchTestQuestions(paperId) {
 // 2. Fetches the current assignment state for a paper
 async function fetchCurrentAssignments(paperId) {
   const query = `
-        SELECT system_number, part, question_id  
+        SELECT system_number, part, question_id, usn
         FROM assignments 
         WHERE paper_id = ?;
     `;
@@ -33,17 +33,21 @@ async function fetchCurrentAssignments(paperId) {
     db.all(query, [paperId], (err, rows) => {
       if (err) return reject(err);
 
-      const assignmentsMap = rows.reduce((acc, row) => {
-        const systemNum = parseInt(row.system_number, 10);
-        if (!acc.has(systemNum)) {
-          acc.set(systemNum, new Map());
-        }
-        const partNum = parseInt(row.part, 10);
-        acc.get(systemNum).set(partNum, row.question_id);
-        return acc;
-      }, new Map());
+      const systemAssignmentsMap = new Map();
+      const usnAssignmentsMap = new Map();
 
-      resolve(assignmentsMap);
+      rows.forEach(row => {
+        const systemNum = parseInt(row.system_number, 10);
+        const partNum = parseInt(row.part, 10);
+        
+        if (!systemAssignmentsMap.has(systemNum)) systemAssignmentsMap.set(systemNum, new Map());
+        systemAssignmentsMap.get(systemNum).set(partNum, row.question_id);
+
+        if (!usnAssignmentsMap.has(row.usn)) usnAssignmentsMap.set(row.usn, new Map());
+        usnAssignmentsMap.get(row.usn).set(partNum, row.question_id);
+      });
+
+      resolve({ systemAssignmentsMap, usnAssignmentsMap });
     });
   });
 }
@@ -335,16 +339,19 @@ let getAssignedQuestion = async (req, res) => {
     }
 
     const availableQuestions = await fetchTestQuestions(paperId);
-    const assignmentsMap = await fetchCurrentAssignments(paperId);
+    const { systemAssignmentsMap, usnAssignmentsMap } = await fetchCurrentAssignments(paperId);
     const assignedQuestions = {};
 
     let questionWasChanged = false;
 
+    // Delete existing old assignments for same USN if they changed system?
+    // Not strictly necessary since checkSystemInUse prevents others, but let's just 
+    // delete previous assignments if system number differs to keep DB clean.
+    db.run("DELETE FROM assignments WHERE paper_id = ? AND usn = ? AND system_number != ?", [paperId, usn, systemNumber]);
+
     for (const targetPart of uniqueParts) {
-      const systemAssignments = assignmentsMap.get(parseInt(systemNumber, 10));
-      let existingQuestionId = systemAssignments
-        ? systemAssignments.get(targetPart)
-        : null;
+      const usnAssignments = usnAssignmentsMap.get(usn);
+      let existingQuestionId = usnAssignments ? usnAssignments.get(targetPart) : null;
 
       let selectedQuestion = null;
 
@@ -366,19 +373,19 @@ let getAssignedQuestion = async (req, res) => {
           continue;
         }
 
-        // LEFT/RIGHT BLOCKING
+        // LEFT/RIGHT BLOCKING (using systemAssignmentsMap)
         const currentSys = parseInt(systemNumber, 10);
         const leftSys = currentSys - 1;
         const rightSys = currentSys + 1;
 
         let blockedIds = new Set();
 
-        const leftAssignments = assignmentsMap.get(leftSys);
+        const leftAssignments = systemAssignmentsMap.get(leftSys);
         if (leftAssignments?.has(targetPart)) {
           blockedIds.add(leftAssignments.get(targetPart));
         }
 
-        const rightAssignments = assignmentsMap.get(rightSys);
+        const rightAssignments = systemAssignmentsMap.get(rightSys);
         if (rightAssignments?.has(targetPart)) {
           blockedIds.add(rightAssignments.get(targetPart));
         }
@@ -396,7 +403,7 @@ let getAssignedQuestion = async (req, res) => {
 
         selectedQuestion = getUniqueRandomQuestion(
           filtered,
-          assignmentsMap,
+          systemAssignmentsMap,
           systemNumber,
           targetPart,
         );
@@ -497,12 +504,12 @@ let getAssignedQuestion = async (req, res) => {
 };
 
 let checkSystemInUse = (req, res) => {
-  const { systemNumber, paperId } = req.body;
+  const { systemNumber, paperId, usn } = req.body;
 
-  if (!paperId || !systemNumber) {
+  if (!paperId || !systemNumber || !usn) {
     return res
       .status(400)
-      .json({ message: "Missing system number or paper ID." });
+      .json({ message: "Missing system number, USN, or paper ID." });
   }
 
   // ⭐ CRITICAL FIX: The query must check BOTH system_number AND paper_id.
@@ -520,14 +527,14 @@ let checkSystemInUse = (req, res) => {
         .json({ message: "Server error during system check." });
     }
 
-    if (row) {
-      // Found a student using this system for this paper. BLOCK the login.
+    if (row && row.usn !== usn) {
+      // Found a DIFFERENT student using this system for this paper. BLOCK the login.
       return res.status(409).json({
         message: `System ${systemNumber} is currently occupied for this test. Please try a different system or test.`,
       });
     }
 
-    // System is free for this paper. Allow login to proceed (return a 200 OK status).
+    // System is free for this paper or belongs to the same USN. Allow login to proceed (return a 200 OK status).
     return res.json({
       success: true,
       message: "System is available for this test.",
@@ -542,4 +549,6 @@ module.exports = {
   getFullPaperView,
   getAssignedQuestion,
   checkSystemInUse,
+  completeTest,
+  cheatViolation
 };

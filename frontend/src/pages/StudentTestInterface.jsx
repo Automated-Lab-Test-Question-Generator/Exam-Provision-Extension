@@ -35,6 +35,7 @@ const StudentTestInterface = () => {
   const [isAssignmentLoading, setIsAssignmentLoading] = useState(false);
   const [questionChangeUsed, setQuestionChangeUsed] = useState(false);
   const [isTestTerminated, setIsTestTerminated] = useState(false);
+  const [showTabWarningModal, setShowTabWarningModal] = useState(false);
 
   // Flag ensures violation logging only occurs when test has successfully loaded AND grace period has passed
   const [isTestActive, setIsTestActive] = useState(false); // Used for rendering and state dependency
@@ -304,9 +305,7 @@ const StudentTestInterface = () => {
         // First switch: show warning
         if (tabSwitchCountRef.current === 1 && !hasShownWarningRef.current) {
           hasShownWarningRef.current = true;
-          toast.warning(
-            "Warning: Switching tabs is not allowed during the exam!",
-          );
+          setShowTabWarningModal(true);
         }
         // Second switch: treat as violation
         else if (tabSwitchCountRef.current >= 2) {
@@ -507,6 +506,44 @@ const StudentTestInterface = () => {
   // --- Main Render ---
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-300 w-full flex justify-center py-10 px-4 sm:px-6">
+      {showTabWarningModal && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tab-warning-title"
+        >
+          <div className="w-full max-w-[480px] rounded-2xl border-4 border-red-500 bg-white p-10 text-center shadow-2xl dark:border-red-500 dark:bg-slate-800 dark:shadow-black/50">
+            <div className="mb-4 text-5xl" aria-hidden>
+              ⚠️
+            </div>
+            <h2
+              id="tab-warning-title"
+              className="mb-3 text-2xl font-bold text-red-600 dark:text-red-400"
+            >
+              Tab Switch Detected!
+            </h2>
+            <p className="mb-2 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+              You have switched away from the exam tab.
+            </p>
+            <p className="mb-6 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+              <strong className="text-red-600 dark:text-red-400">
+                This is your only warning.
+              </strong>
+              <br />
+              Switching tabs again will immediately terminate your test and flag
+              you for cheating.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowTabWarningModal(false)}
+              className="w-full rounded-xl bg-red-600 px-6 py-3 text-base font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-500/40 dark:hover:bg-red-500"
+            >
+              I Understand — Return to Exam
+            </button>
+          </div>
+        </div>
+      )}
       <div className="max-w-5xl w-full font-sans">
         <h1 className="text-4xl font-extrabold text-indigo-800 dark:text-indigo-400 mb-3 text-center tracking-tight">
           {paperTitle}

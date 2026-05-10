@@ -85,7 +85,7 @@ async function saveAssignment(paperId, systemNumber, part, questionId, usn) {
 let getAvailableTests = (req, res) => {
   // Only show papers that the teacher has marked as live
   const query = `
-        SELECT id, title 
+        SELECT id, title, paper_type
         FROM papers
         WHERE is_live = 1;
     `;
@@ -123,14 +123,14 @@ let cheatViolation = (req, res) => {
   }
 
   if (violated) {
-    // Mark the student as cheated in the DB (same as the refresh detection in getAssignedQuestion)
     db.run(
       `
             UPDATE papers_students
-            SET cheated_flag = 1
+            SET cheated_flag = 1,
+                cheat_reason = ?
             WHERE paper_id = ? AND usn = ?
         `,
-      [paperId, usn],
+      [reason || "Unknown reason", paperId, usn],
       (err) => {
         if (err) {
           // console.error("Error setting cheated_flag via violation endpoint:", err.message);
@@ -307,7 +307,8 @@ let getAssignedQuestion = async (req, res) => {
         db.run(
           `
                     UPDATE papers_students
-                    SET cheated_flag = 1
+                    SET cheated_flag = 1,
+                        cheat_reason = 'Page refreshed after grace period'
                     WHERE paper_id = ? AND usn = ?
                 `,
           [paperId, usn],
@@ -447,47 +448,40 @@ let getAssignedQuestion = async (req, res) => {
       assignedQuestions[targetPart] = selectedQuestion;
     }
 
+    const partNumsForDb = [1, 2, 3, 4].map((p) =>
+      assignedQuestions[p] ? assignedQuestions[p].question_number : null,
+    );
+
     // ⭐ NEW: Store original and changed question numbers in papers_students
     // If this is the first assignment (not a change), store as original
     if (!forceNewAssignment && !startTime) {
-      // First time assignment - store as original questions
-      const p1_qnum = assignedQuestions[1]
-        ? assignedQuestions[1].question_number
-        : null;
-      const p2_qnum = assignedQuestions[2]
-        ? assignedQuestions[2].question_number
-        : null;
-
       db.run(
         `
                 UPDATE papers_students
                 SET p1_original_question = ?,
-                    p2_original_question = ?
+                    p2_original_question = ?,
+                    p3_original_question = ?,
+                    p4_original_question = ?
                 WHERE paper_id = ? AND usn = ?
             `,
-        [p1_qnum, p2_qnum, paperId, usn],
+        [...partNumsForDb, paperId, usn],
       );
     }
 
     // Mark changed and store changed question numbers
     if (questionWasChanged) {
-      const p1_qnum = assignedQuestions[1]
-        ? assignedQuestions[1].question_number
-        : null;
-      const p2_qnum = assignedQuestions[2]
-        ? assignedQuestions[2].question_number
-        : null;
-
       db.run(
         `
                 UPDATE papers_students
                 SET q_changed = 'Yes',
                     q_changed_flag = 1,
                     p1_changed_question = ?,
-                    p2_changed_question = ?
+                    p2_changed_question = ?,
+                    p3_changed_question = ?,
+                    p4_changed_question = ?
                 WHERE paper_id = ? AND usn = ?
             `,
-        [p1_qnum, p2_qnum, paperId, usn],
+        [...partNumsForDb, paperId, usn],
       );
     }
 

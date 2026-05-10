@@ -5,6 +5,10 @@ const {
   updateStudentMarks,
   updatePaperMarks,
   getPaperMarks,
+  getPaperPhases,
+  savePaperPhases,
+  saveStudentPhaseMarks,
+  getStudentPhaseMarks,
   resetStudentAttempt,
   markAsCrash,
 } = require("../controllers/authController");
@@ -34,6 +38,11 @@ router.post("/update-marks", updateStudentMarks);
 // ⭐ NEW: Paper marks configuration routes
 router.put("/paper-marks/:paperId", updatePaperMarks);
 router.get("/paper-marks/:paperId", getPaperMarks);
+
+router.get("/paper-phases/:paperId", getPaperPhases);
+router.post("/paper-phases", savePaperPhases);
+router.post("/student-phase-marks", saveStudentPhaseMarks);
+router.get("/student-phase-marks/:paperId/:usn", getStudentPhaseMarks);
 
 // NEW: Reset student attempt
 router.post("/reset-student", resetStudentAttempt);

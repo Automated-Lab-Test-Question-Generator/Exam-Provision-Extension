@@ -94,11 +94,17 @@ const StudentLogin = () => {
 
             toast.success("Login successful. Reviewing paper structure.");
 
+            const selectedPaper = availableTests.find(
+                (t) => t.id === selectedTestId,
+            );
+            const numParts = selectedPaper?.paper_type ?? 2;
+
             navigate(`/student/view/${response.data.paperId}`, {
                 state: {
                     paperTitle: response.data.paperTitle,
                     usn: trimmedUsn,
                     systemNumber: parsedSystemNumber,
+                    numParts,
                 },
             });
             

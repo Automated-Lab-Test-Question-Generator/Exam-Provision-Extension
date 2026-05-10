@@ -39,7 +39,7 @@ let confirmAndSaveParsed = (req, res) => {
     db.run(
       `INSERT INTO papers (title, teacher_id, paper_type, created_at, total_marks, marks_deducted_on_change)
        VALUES (?, ?, ?, datetime('now'), ?, ?)`,
-      [title, teacherId, parts.length > 1 ? 2 : 1, total, deduction],
+      [title, teacherId, parts.length, total, deduction],
       function (err) {
         if (err)
           return res.status(500).json({ message: "DB error inserting paper" });

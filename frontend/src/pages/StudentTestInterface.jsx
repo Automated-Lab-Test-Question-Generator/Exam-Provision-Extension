@@ -14,7 +14,6 @@ const ASSIGN_QUESTION_URL = `${BASE_URL}/api/student/assign-question`;
 const IMAGE_URL_PREFIX = `${BASE_URL}/`;
 const COMPLETE_TEST_URL = `${BASE_URL}/api/student/complete-test`;
 const INITIAL_TIMER_MINUTES = 10;
-const PARTS_TO_REQUEST = [1, 2];
 
 // --- CHEAT DETECTION CONFIGURATION ---
 const VIOLATION_URL = `${BASE_URL}/api/student/cheat-violation`;
@@ -29,6 +28,11 @@ const StudentTestInterface = () => {
   const usn = location.state?.usn || "";
   const systemNumber = location.state?.systemNumber || "";
   const paperTitle = location.state?.paperTitle || "Lab Test";
+  const numParts = Math.max(1, parseInt(location.state?.numParts, 10) || 2);
+  const partIdsToRequest = Array.from(
+    { length: numParts },
+    (_, i) => i + 1,
+  );
 
   // --- State Variables ---
   const [assignedQuestions, setAssignedQuestions] = useState({});
@@ -175,7 +179,7 @@ const StudentTestInterface = () => {
           paperId: parseInt(paperId, 10),
           usn: usn,
           systemNumber: parseInt(systemNumber, 10),
-          partIds: PARTS_TO_REQUEST,
+          partIds: partIdsToRequest,
           forceNewAssignment: isChangeRequest,
         };
 
@@ -227,6 +231,7 @@ const StudentTestInterface = () => {
       paperId,
       usn,
       systemNumber,
+      partIdsToRequest,
       isTestTerminated,
       logTestCompletionStatus,
       manageTestProtectionArming,
@@ -574,9 +579,13 @@ const StudentTestInterface = () => {
         ) : (
           <>
             <div className="space-y-8">
-              {PARTS_TO_REQUEST.map((partNum) =>
-                renderQuestionBlock(partNum, assignedQuestions[partNum]),
-              )}
+              {Object.keys(assignedQuestions)
+                .map((k) => parseInt(k, 10))
+                .filter((n) => !Number.isNaN(n))
+                .sort((a, b) => a - b)
+                .map((partNum) =>
+                  renderQuestionBlock(partNum, assignedQuestions[partNum]),
+                )}
             </div>
 
             {/* CONTROL BUTTONS */}

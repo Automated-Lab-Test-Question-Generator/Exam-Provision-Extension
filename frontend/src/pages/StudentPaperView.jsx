@@ -24,6 +24,7 @@ const StudentPaperView = () => {
   const [systemNumber, setSystemNumber] = useState(
     location.state?.systemNumber || ""
   );
+  const numParts = location.state?.numParts ?? 2;
 
   const [parts, setParts] = useState({}); // Fetched data: keys are part numbers (1, 2, 3...)
   const [isLoading, setIsLoading] = useState(true);
@@ -72,6 +73,7 @@ const StudentPaperView = () => {
         usn: usn,
         systemNumber: systemNumber,
         paperTitle: paperTitle,
+        numParts,
       },
     });
   };

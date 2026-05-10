@@ -113,7 +113,7 @@ router.put("/:id", express.json(), (req, res) => {
 
         db.run(
           "UPDATE papers SET title = ?, paper_type = ? WHERE id = ?",
-          [title, parts.length > 1 ? 2 : 1, paperId],
+          [title, parts.length, paperId],
           (err2) => {
             if (err2) return res.status(500).json({ message: err2.message });
 

@@ -200,4 +200,69 @@ db.run(
   },
 );
 
+// p3 and p4 support for papers with more than 2 parts
+[
+  "p3_original_question",
+  "p4_original_question",
+  "p3_changed_question",
+  "p4_changed_question",
+].forEach((col) => {
+  db.run(`ALTER TABLE papers_students ADD COLUMN ${col} INTEGER DEFAULT NULL`, (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error(`Error adding ${col} column:`, err.message);
+    }
+  });
+});
+
+// Reason text when cheated_flag is set
+db.run(
+  `
+    ALTER TABLE papers_students ADD COLUMN cheat_reason TEXT DEFAULT NULL;
+`,
+  (err) => {
+    if (err && !err.message.includes("duplicate column name")) {
+      // console.error("Error adding cheat_reason column:", err.message);
+    }
+  },
+);
+
+db.run(
+  `
+    CREATE TABLE IF NOT EXISTS paper_mark_phases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        paper_id INTEGER NOT NULL,
+        phase_name TEXT NOT NULL,
+        max_marks INTEGER NOT NULL,
+        deduct_on_change INTEGER DEFAULT 0,
+        FOREIGN KEY (paper_id) REFERENCES papers(id)
+    );
+`,
+  (err) => {
+    if (err) {
+      // console.error("Error creating paper_mark_phases:", err.message);
+    }
+  },
+);
+
+db.run(
+  `
+    CREATE TABLE IF NOT EXISTS student_phase_marks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        paper_id INTEGER NOT NULL,
+        usn TEXT NOT NULL,
+        phase_id INTEGER NOT NULL,
+        marks_awarded INTEGER DEFAULT NULL,
+        UNIQUE(paper_id, usn, phase_id),
+        FOREIGN KEY (paper_id) REFERENCES papers(id),
+        FOREIGN KEY (usn) REFERENCES students(usn),
+        FOREIGN KEY (phase_id) REFERENCES paper_mark_phases(id)
+    );
+`,
+  (err) => {
+    if (err) {
+      // console.error("Error creating student_phase_marks:", err.message);
+    }
+  },
+);
+
 module.exports = db;

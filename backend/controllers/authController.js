@@ -50,12 +50,22 @@ async function fetchAssignmentsReport(paperId) {
          ps.usn,
          ps.q_changed_flag,
          ps.cheated_flag,
+         ps.cheat_reason,
+         ps.attempt_start_time,
          ps.p1_original_question,
          ps.p2_original_question,
+         ps.p3_original_question,
+         ps.p4_original_question,
          ps.p1_changed_question,
          ps.p2_changed_question,
+         ps.p3_changed_question,
+         ps.p4_changed_question,
          ps.marks_during_exam,
-         ps.marks_entered_by_teacher
+         ps.marks_entered_by_teacher,
+         (SELECT COUNT(*) FROM student_phase_marks spm2
+          WHERE spm2.paper_id = ps.paper_id
+            AND spm2.usn = ps.usn
+            AND spm2.marks_awarded IS NOT NULL) AS phase_marks_saved_count
          
      FROM papers_students ps
      INNER JOIN students s
@@ -119,29 +129,47 @@ let getAssignmentReport = async (req, res) => {
       const changedStatus = row.q_changed_flag === 1 ? "Yes" : "-";
       const cheatedStatus = row.cheated_flag === 1 ? "Yes" : "-";
 
-      // console.log(`Row for ${row.usn}: marks_during_exam = ${row.marks_during_exam}, marks_entered_by_teacher = ${row.marks_entered_by_teacher}`);
-
       return {
         system_number: row.system_number,
         usn: row.usn,
-        p1_question: row.p1_original_question,
-        p2_question: row.p2_original_question,
         changed: changedStatus,
-        p1_changed_question: row.p1_changed_question,
-        p2_changed_question: row.p2_changed_question,
+        q_changed_flag: row.q_changed_flag,
+        cheated: cheatedStatus,
+        cheat_reason: row.cheat_reason || null,
+        attempt_start_time: row.attempt_start_time || null,
         marks_during_exam: row.marks_during_exam,
         marks_entered_by_teacher: row.marks_entered_by_teacher,
-        cheated: cheatedStatus,
+        p1_question: row.p1_original_question,
+        p2_question: row.p2_original_question,
+        p3_question: row.p3_original_question,
+        p4_question: row.p4_original_question,
+        p1_changed_question: row.p1_changed_question,
+        p2_changed_question: row.p2_changed_question,
+        p3_changed_question: row.p3_changed_question,
+        p4_changed_question: row.p4_changed_question,
+        has_phase_marks:
+          row.phase_marks_saved_count != null &&
+          row.phase_marks_saved_count > 0,
       };
     });
 
-    // console.log("Final report:", JSON.stringify(report, null, 2));
-
-    // Also get paper title
-    const titleQuery = `SELECT title FROM papers WHERE id = ?`;
-    db.get(titleQuery, [paperId], (err, paper) => {
+    const paperInfoQuery = `
+      SELECT title, paper_type, total_marks, marks_deducted_on_change
+      FROM papers WHERE id = ?`;
+    db.get(paperInfoQuery, [paperId], (err, paper) => {
       const paperTitle = paper ? paper.title : "Assignment Report";
-      return res.json({ report, paperTitle });
+      const numParts = paper ? paper.paper_type || 2 : 2;
+      const totalMarks = paper ? paper.total_marks ?? 50 : 50;
+      const marksDeductedOnChange = paper
+        ? paper.marks_deducted_on_change ?? 7
+        : 7;
+      return res.json({
+        report,
+        paperTitle,
+        numParts,
+        totalMarks,
+        marksDeductedOnChange,
+      });
     });
   } catch (error) {
     // console.error("Error generating report:", error.message);
@@ -316,7 +344,8 @@ let resetStudentAttempt = (req, res) => {
       const resetQuery = `
           UPDATE papers_students
           SET cheated_flag = 0,
-              attempt_start_time = NULL
+              attempt_start_time = NULL,
+              cheat_reason = NULL
           WHERE paper_id = ? AND usn = ?
       `;
 
@@ -339,6 +368,248 @@ let resetStudentAttempt = (req, res) => {
             "Student reset successfully. They can now rejoin with the same question.",
         });
       });
+    },
+  );
+};
+
+let getPaperPhases = (req, res) => {
+  const { paperId } = req.params;
+  const teacherId = sessionStore.currentTeacherId;
+
+  db.get(
+    "SELECT id FROM papers WHERE id = ? AND teacher_id = ?",
+    [paperId, teacherId],
+    (err, paper) => {
+      if (err) return res.status(500).json({ message: "DB error." });
+      if (!paper)
+        return res.status(403).json({ message: "Unauthorized or not found." });
+
+      db.all(
+        `SELECT id, phase_name, max_marks, deduct_on_change FROM paper_mark_phases WHERE paper_id = ? ORDER BY id ASC`,
+        [paperId],
+        (e2, rows) => {
+          if (e2) return res.status(500).json({ message: "DB error." });
+          return res.json({ phases: rows || [] });
+        },
+      );
+    },
+  );
+};
+
+let savePaperPhases = (req, res) => {
+  const { paperId, phases } = req.body;
+
+  if (!paperId || !Array.isArray(phases)) {
+    return res
+      .status(400)
+      .json({ message: "Missing paperId or phases array." });
+  }
+
+  const teacherId = sessionStore.currentTeacherId;
+
+  db.get(
+    "SELECT id FROM papers WHERE id = ? AND teacher_id = ?",
+    [paperId, teacherId],
+    (err, paper) => {
+      if (err) return res.status(500).json({ message: "DB error." });
+      if (!paper)
+        return res.status(403).json({ message: "Unauthorized or not found." });
+
+      db.serialize(() => {
+        db.run(`DELETE FROM student_phase_marks WHERE paper_id = ?`, [
+          paperId,
+        ]);
+        db.run(
+          `DELETE FROM paper_mark_phases WHERE paper_id = ?`,
+          [paperId],
+          (delErr) => {
+            if (delErr)
+              return res
+                .status(500)
+                .json({ message: "Failed to clear existing phases." });
+
+            if (phases.length === 0) {
+              return res.json({ success: true, phases: [] });
+            }
+
+            const stmt = db.prepare(
+              `INSERT INTO paper_mark_phases (paper_id, phase_name, max_marks, deduct_on_change) VALUES (?, ?, ?, ?)`,
+            );
+
+            for (const p of phases) {
+              const max = parseInt(p.max_marks, 10);
+              if (isNaN(max) || max < 0) {
+                stmt.finalize();
+                return res
+                  .status(400)
+                  .json({ message: "Invalid max_marks in phases." });
+              }
+              stmt.run([
+                paperId,
+                String(p.phase_name || "").trim() || "Phase",
+                max,
+                p.deduct_on_change ? 1 : 0,
+              ]);
+            }
+
+            stmt.finalize((finErr) => {
+              if (finErr)
+                return res
+                  .status(500)
+                  .json({ message: "Failed to save phases." });
+              return res.json({ success: true });
+            });
+          },
+        );
+      });
+    },
+  );
+};
+
+let saveStudentPhaseMarks = (req, res) => {
+  const { paperId, usn, phaseMarks } = req.body;
+
+  if (!paperId || !usn || !Array.isArray(phaseMarks)) {
+    return res.status(400).json({ message: "Missing required fields." });
+  }
+
+  const teacherId = sessionStore.currentTeacherId;
+
+  db.get(
+    "SELECT id FROM papers WHERE id = ? AND teacher_id = ?",
+    [paperId, teacherId],
+    (ownErr, paperRow) => {
+      if (ownErr) return res.status(500).json({ message: "DB error." });
+      if (!paperRow)
+        return res.status(403).json({ message: "Unauthorized." });
+
+      db.all(
+        `SELECT id, max_marks, phase_name FROM paper_mark_phases WHERE paper_id = ?`,
+        [paperId],
+        (err, phases) => {
+          if (err)
+            return res.status(500).json({ message: "DB error fetching phases." });
+
+          const phaseMap = {};
+          phases.forEach((p) => {
+            phaseMap[p.id] = p;
+          });
+
+          db.get(
+            `SELECT q_changed_flag FROM papers_students WHERE paper_id = ? AND usn = ?`,
+            [paperId, usn],
+            (err2, studentRow) => {
+              if (err2) return res.status(500).json({ message: "DB error." });
+              if (!studentRow)
+                return res.status(404).json({ message: "Student not found." });
+
+              let grandTotal = 0;
+              const toInsert = [];
+
+              for (const pm of phaseMarks) {
+                const phase = phaseMap[pm.phase_id];
+                if (!phase) continue;
+
+                let awarded = parseInt(pm.marks_awarded, 10);
+                if (isNaN(awarded) || awarded < 0) {
+                  return res.status(400).json({
+                    message: `Invalid marks for "${phase.phase_name || "phase"}".`,
+                  });
+                }
+                if (awarded > phase.max_marks) {
+                  return res.status(400).json({
+                    message: `Marks for "${phase.phase_name || "phase"}" cannot exceed ${phase.max_marks}.`,
+                  });
+                }
+
+                grandTotal += awarded;
+                toInsert.push([paperId, usn, pm.phase_id, awarded]);
+              }
+
+              if (toInsert.length === 0) {
+                return res
+                  .status(400)
+                  .json({ message: "No valid phase marks to save." });
+              }
+
+              db.get(
+                `SELECT marks_deducted_on_change FROM papers WHERE id = ?`,
+                [paperId],
+                (err3, prow) => {
+                  const changed = studentRow.q_changed_flag === 1;
+                  const deduction =
+                    changed && prow
+                      ? parseInt(prow.marks_deducted_on_change, 10) || 0
+                      : 0;
+                  const finalTotal = Math.max(0, grandTotal - deduction);
+
+                  const stmt = db.prepare(`
+                    INSERT INTO student_phase_marks (paper_id, usn, phase_id, marks_awarded)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(paper_id, usn, phase_id) DO UPDATE SET
+                      marks_awarded = excluded.marks_awarded
+                  `);
+
+                  toInsert.forEach((rowIns) => stmt.run(rowIns));
+
+                  stmt.finalize((finErr) => {
+                    if (finErr)
+                      return res
+                        .status(500)
+                        .json({ message: "Failed to save phase marks." });
+
+                    db.run(
+                      `UPDATE papers_students SET marks_entered_by_teacher = ? WHERE paper_id = ? AND usn = ?`,
+                      [finalTotal, paperId, usn],
+                      (upErr) => {
+                        if (upErr)
+                          return res
+                            .status(500)
+                            .json({ message: "Failed to update total marks." });
+
+                        return res.json({
+                          success: true,
+                          grandTotal: finalTotal,
+                          rawSum: grandTotal,
+                          deductionApplied: deduction > 0,
+                        });
+                      },
+                    );
+                  });
+                },
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+};
+
+let getStudentPhaseMarks = (req, res) => {
+  const { paperId, usn } = req.params;
+  const teacherId = sessionStore.currentTeacherId;
+
+  db.get(
+    "SELECT id FROM papers WHERE id = ? AND teacher_id = ?",
+    [paperId, teacherId],
+    (err, paper) => {
+      if (err) return res.status(500).json({ message: "DB error." });
+      if (!paper)
+        return res.status(403).json({ message: "Unauthorized or not found." });
+
+      db.all(
+        `SELECT spm.phase_id, spm.marks_awarded, pmp.phase_name, pmp.max_marks, pmp.deduct_on_change
+         FROM student_phase_marks spm
+         JOIN paper_mark_phases pmp ON spm.phase_id = pmp.id
+         WHERE spm.paper_id = ? AND spm.usn = ?
+         ORDER BY pmp.id ASC`,
+        [paperId, usn],
+        (e2, rows) => {
+          if (e2) return res.status(500).json({ message: "DB error." });
+          return res.json({ phaseMarks: rows || [] });
+        },
+      );
     },
   );
 };
@@ -409,6 +680,10 @@ module.exports = {
   updateStudentMarks,
   updatePaperMarks,
   getPaperMarks,
+  getPaperPhases,
+  savePaperPhases,
+  saveStudentPhaseMarks,
+  getStudentPhaseMarks,
   resetStudentAttempt,
   markAsCrash,
 };

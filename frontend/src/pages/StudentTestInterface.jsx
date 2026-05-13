@@ -200,10 +200,9 @@ const StudentTestInterface = () => {
           setQuestionChangeUsed(true);
           toast.success("Questions changed. Timer reset.");
           logTestCompletionStatus("QUESTION_CHANGE_USED");
-        } else if (initialLoadRef.current) {
+        } else {
           // Initial load: Start the test. The silent 10-second grace period is managed internally.
           toast.success(`Questions assigned. Timer started.`);
-          initialLoadRef.current = false;
         }
       } catch (error) {
         // console.error("Assignment Error:", error.response?.data || error);
@@ -241,6 +240,7 @@ const StudentTestInterface = () => {
   // Initial load effect
   useEffect(() => {
     if (initialLoadRef.current) {
+      initialLoadRef.current = false;
       fetchAndAssignQuestions(false);
     }
   }, [fetchAndAssignQuestions]);

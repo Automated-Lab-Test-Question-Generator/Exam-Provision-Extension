@@ -344,6 +344,7 @@ let resetStudentAttempt = (req, res) => {
       const resetQuery = `
           UPDATE papers_students
           SET cheated_flag = 0,
+              crashed_flag = 0,
               attempt_start_time = NULL,
               cheat_reason = NULL
           WHERE paper_id = ? AND usn = ?

@@ -277,15 +277,21 @@ let getAssignedQuestion = async (req, res) => {
 
     // ⭐ CRASH RECOVERY LOGIC - If crashed_flag = 1, skip grace period and allow re-entry
     if (crashedFlag === 1) {
-      // Reset crashed_flag and set new attempt_start_time
-      db.run(
-        `
-                UPDATE papers_students
-                SET crashed_flag = 0, attempt_start_time = DATETIME('now')
-                WHERE paper_id = ? AND usn = ?
-            `,
-        [paperId, usn],
-      );
+      // Reset crashed_flag and set new attempt_start_time (must be awaited to prevent race conditions)
+      await new Promise((resolve, reject) => {
+        db.run(
+          `
+                  UPDATE papers_students
+                  SET crashed_flag = 0, attempt_start_time = DATETIME('now')
+                  WHERE paper_id = ? AND usn = ?
+              `,
+          [paperId, usn],
+          (err) => {
+            if (err) return reject(err);
+            resolve();
+          }
+        );
+      });
 
       // Continue with normal question assignment (grace period check will be skipped since startTime is now fresh)
     }
@@ -326,17 +332,23 @@ let getAssignedQuestion = async (req, res) => {
       }
     }
 
-    // If first attempt → Set start time (ONLY ONCE)
+    // If first attempt → Set start time (ONLY ONCE). Await to ensure DB is consistent.
     if (!startTime) {
       // console.log('📝 Setting attempt_start_time for first load');
-      db.run(
-        `
-                UPDATE papers_students
-                SET attempt_start_time = DATETIME('now')
-                WHERE paper_id = ? AND usn = ?
-            `,
-        [paperId, usn],
-      );
+      await new Promise((resolve, reject) => {
+        db.run(
+          `
+                  UPDATE papers_students
+                  SET attempt_start_time = DATETIME('now')
+                  WHERE paper_id = ? AND usn = ?
+              `,
+          [paperId, usn],
+          (err) => {
+            if (err) return reject(err);
+            resolve();
+          }
+        );
+      });
     }
 
     const availableQuestions = await fetchTestQuestions(paperId);
@@ -453,36 +465,51 @@ let getAssignedQuestion = async (req, res) => {
     );
 
     // ⭐ NEW: Store original and changed question numbers in papers_students
-    // If this is the first assignment (not a change), store as original
-    if (!forceNewAssignment && !startTime) {
-      db.run(
-        `
-                UPDATE papers_students
-                SET p1_original_question = ?,
-                    p2_original_question = ?,
-                    p3_original_question = ?,
-                    p4_original_question = ?
-                WHERE paper_id = ? AND usn = ?
-            `,
-        [...partNumsForDb, paperId, usn],
-      );
+    // We rely on availableQuestions being ordered by part ASC, id ASC for stable question_number index.
+    // If this is the first assignment (not a change), store as original.
+    // We use a SQL IS NULL guard to ensure this is NEVER overwritten on reset re-entries.
+    if (!forceNewAssignment) {
+      await new Promise((resolve, reject) => {
+        db.run(
+          `
+                  UPDATE papers_students
+                  SET p1_original_question = ?,
+                      p2_original_question = ?,
+                      p3_original_question = ?,
+                      p4_original_question = ?
+                  WHERE paper_id = ? AND usn = ?
+                    AND p1_original_question IS NULL
+              `,
+          [...partNumsForDb, paperId, usn],
+          (err) => {
+            if (err) return reject(err);
+            resolve();
+          }
+        );
+      });
     }
 
     // Mark changed and store changed question numbers
     if (questionWasChanged) {
-      db.run(
-        `
-                UPDATE papers_students
-                SET q_changed = 'Yes',
-                    q_changed_flag = 1,
-                    p1_changed_question = ?,
-                    p2_changed_question = ?,
-                    p3_changed_question = ?,
-                    p4_changed_question = ?
-                WHERE paper_id = ? AND usn = ?
-            `,
-        [...partNumsForDb, paperId, usn],
-      );
+      await new Promise((resolve, reject) => {
+        db.run(
+          `
+                  UPDATE papers_students
+                  SET q_changed = 'Yes',
+                      q_changed_flag = 1,
+                      p1_changed_question = ?,
+                      p2_changed_question = ?,
+                      p3_changed_question = ?,
+                      p4_changed_question = ?
+                  WHERE paper_id = ? AND usn = ?
+              `,
+          [...partNumsForDb, paperId, usn],
+          (err) => {
+            if (err) return reject(err);
+            resolve();
+          }
+        );
+      });
     }
 
     return res.json({

@@ -13,7 +13,8 @@ const BASE_URL =
 const ASSIGN_QUESTION_URL = `${BASE_URL}/api/student/assign-question`;
 const IMAGE_URL_PREFIX = `${BASE_URL}/`;
 const COMPLETE_TEST_URL = `${BASE_URL}/api/student/complete-test`;
-const INITIAL_TIMER_MINUTES = 10;
+// Read timer minutes from .env, fallback to 10 if not set
+const INITIAL_TIMER_MINUTES = parseInt(import.meta.env.VITE_REACT_APP_TIMER_MINUTES, 10) || 10;
 
 // --- CHEAT DETECTION CONFIGURATION ---
 const VIOLATION_URL = `${BASE_URL}/api/student/cheat-violation`;

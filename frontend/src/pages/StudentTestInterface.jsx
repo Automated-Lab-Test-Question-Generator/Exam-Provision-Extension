@@ -139,11 +139,13 @@ const StudentTestInterface = () => {
 
   // Log test completion status to the backend
   const logTestCompletionStatus = useCallback(
-    async (status) => {
+    async (status, shouldDisarm = true) => {
       if (!usn || !paperId) return;
 
-      // Disarm logger synchronously and clear pending arming timeout
-      manageTestProtectionArming(false);
+      if (shouldDisarm) {
+        // Disarm logger synchronously and clear pending arming timeout
+        manageTestProtectionArming(false);
+      }
 
       try {
         await axios.post(COMPLETE_TEST_URL, {
@@ -199,7 +201,7 @@ const StudentTestInterface = () => {
         if (isChangeRequest) {
           setQuestionChangeUsed(true);
           toast.success("Questions changed. Timer reset.");
-          logTestCompletionStatus("QUESTION_CHANGE_USED");
+          logTestCompletionStatus("QUESTION_CHANGE_USED", false);
         } else {
           // Initial load: Start the test. The silent 10-second grace period is managed internally.
           toast.success(`Questions assigned. Timer started.`);

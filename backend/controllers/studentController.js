@@ -403,6 +403,11 @@ let getAssignedQuestion = async (req, res) => {
           blockedIds.add(rightAssignments.get(targetPart));
         }
 
+        // ⭐ Prevent assigning the SAME question they already had
+        if (forceNewAssignment && existingQuestionId) {
+          blockedIds.add(existingQuestionId);
+        }
+
         const filtered = questionsForPart.filter(
           (q) => !blockedIds.has(q.question_id),
         );
